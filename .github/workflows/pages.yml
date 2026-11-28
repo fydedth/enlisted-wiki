@@ -1,0 +1,35 @@
+name: Publish Wiki to GitHub Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: github-pages
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/configure-pages@v5
+      - name: Reassemble and verify the original HTML
+        run: |
+          mkdir site
+          cat index.html.part-00 index.html.part-01 index.html.part-02 > site/index.html
+          echo "795f093f0d5aba1476ca0caad9d1c97057c15f81b2b55c4a5b133ade8eeeda8f  site/index.html" | sha256sum --check
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+      - uses: actions/deploy-pages@v4
+        id: deployment
